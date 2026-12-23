@@ -482,11 +482,7 @@ export function collapsedWorkLogHeight(
   if (activities[0]?.projectedItem.item.type === "subagent") {
     return bottomMargin + WORK_ROW_HEIGHT;
   }
-  const height = workLogRowsHeight(activities);
-  return (
-    bottomMargin +
-    (activities[0]?.groupedToolDetail ? Math.min(height, WORK_GROUP_MAX_HEIGHT) : height)
-  );
+  return bottomMargin + workLogRowsHeight(activities);
 }
 
 export type ViewedImageRenderer = (
@@ -502,6 +498,7 @@ export type RenderReasoning = (
 ) => ReactNode;
 
 interface ThreadWorkLogProps {
+  readonly onGroupResize: (key: string, height: number) => void;
   readonly continuesWorkLog?: boolean | undefined;
   readonly activities: ReadonlyArray<ThreadFeedActivity>;
   readonly anchorKey: string;
@@ -597,6 +594,12 @@ export function ThreadWorkLog(props: ThreadWorkLogProps) {
     <WorkLogBlock continues={props.continuesWorkLog}>
       {props.activities[0]?.groupedToolDetail ? (
         <ThreadWorkGroupList
+          onResize={(height) =>
+            props.onGroupResize(
+              props.anchorKey,
+              height + (props.continuesWorkLog ? 0 : WORK_LOG_BOTTOM_MARGIN),
+            )
+          }
           activities={props.activities}
           edgeFadeColor={props.edgeFadeColor}
           expandedRows={props.expandedRows}
@@ -719,7 +722,31 @@ const WORK_GROUP_MAINTAIN_SCROLL_AT_END = {
   on: { dataAppend: true },
 } as const;
 
+// Clip new output to the allocated space until the list moves the rows below it.
+function WorkGroupRow(props: {
+  readonly expanded: boolean;
+  readonly onGrow: (size: { width: number; height: number }) => void;
+  readonly children: ReactNode;
+}) {
+  const [height, setHeight] = useState<number>();
+  const clip = props.expanded && height !== undefined;
+  return (
+    <View style={clip ? { height, overflow: "hidden" } : undefined}>
+      <View
+        className={clip ? "absolute inset-x-0 top-0" : undefined}
+        onLayout={({ nativeEvent: { layout } }) => {
+          if (clip && layout.height > height) props.onGrow(layout);
+          setHeight(layout.height);
+        }}
+      >
+        {props.children}
+      </View>
+    </View>
+  );
+}
+
 function ThreadWorkGroupList(props: {
+  readonly onResize: (height: number) => void;
   readonly activities: ReadonlyArray<ThreadFeedActivity>;
   readonly edgeFadeColor: string;
   readonly expandedRows: Readonly<Record<string, boolean>>;
@@ -775,7 +802,10 @@ function ThreadWorkGroupList(props: {
   const handleMetricsChange = () => {
     const metrics = listRef.current?.getState();
     if (!metrics) return;
-    setContentHeight(Math.max(1, metrics.contentLength));
+    const nextHeight = Math.max(1, metrics.contentLength);
+    const nextViewport = Math.min(nextHeight, WORK_GROUP_MAX_HEIGHT);
+    if (nextViewport > height) props.onResize(nextViewport);
+    setContentHeight(nextHeight);
     rememberPosition(metrics.scroll);
   };
   const handleReady = () => {
@@ -801,9 +831,14 @@ function ThreadWorkGroupList(props: {
       ? undefined
       : props.rowSizing.fixedRowHeight + (index < props.activities.length - 1 ? WORK_ROW_GAP : 0);
   const renderItem = ({ item, index }: { item: ThreadFeedActivity; index: number }) => (
-    <View className={index < props.activities.length - 1 ? "pb-px" : undefined}>
-      {props.renderRow(item)}
-    </View>
+    <WorkGroupRow
+      expanded={!!props.expandedRows[item.id]}
+      onGrow={(size) => listRef.current?.setItemSize(item.id, size)}
+    >
+      <View className={index < props.activities.length - 1 ? "pb-px" : undefined}>
+        {props.renderRow(item)}
+      </View>
+    </WorkGroupRow>
   );
 
   return (
@@ -1039,6 +1074,7 @@ function ThreadReadWorkLogLink(props: {
 const ThreadWorkLogRow = function ThreadWorkLogRow(
   props: Omit<
     ThreadWorkLogProps,
+    | "onGroupResize"
     | "continuesWorkLog"
     | "activities"
     | "copiedRowId"
@@ -1341,9 +1377,11 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
   const toolIcon = row.workEntry.toolIcon ?? row.workEntry.toolSource?.icon ?? serverIcon;
   const icon = reasoning ? "brain" : (toolPresentation?.icon ?? workRowSymbolName(row.icon));
 
+  // The nested list repositions its siblings as soon as the row changes size.
+  const layout = row.groupedToolDetail ? undefined : WORK_LOG_LAYOUT_TRANSITION;
   return (
     <Animated.View
-      layout={WORK_LOG_LAYOUT_TRANSITION}
+      layout={layout}
       className="overflow-hidden"
       {...(!row.groupedToolDetail && isFreshRow(row.createdAt)
         ? { entering: FadeIn.duration(200) }
@@ -1566,8 +1604,8 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
         row.workEntry.questionAnswer) ? (
         <Animated.View
           entering={WORK_LOG_DETAIL_ENTER_TRANSITION}
-          exiting={WORK_LOG_DETAIL_EXIT_TRANSITION}
-          layout={WORK_LOG_LAYOUT_TRANSITION}
+          exiting={row.groupedToolDetail ? undefined : WORK_LOG_DETAIL_EXIT_TRANSITION}
+          layout={layout}
           className={reasoning ? "ml-7 py-1" : "pb-1 pt-0.5"}
         >
           {history ? (

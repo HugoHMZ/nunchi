@@ -2337,6 +2337,7 @@ function renderFeedEntry(
     readonly expandedWorkRows: Record<string, boolean>;
     readonly workRowSizing: ReturnType<typeof deriveThreadWorkLogSizing>;
     readonly workGroupScrollPositions: Map<string, ThreadWorkGroupScrollPosition>;
+    readonly onWorkGroupResize: (key: string, height: number) => void;
     readonly unsettledTurnId: RunId | null;
     readonly compactionLabelsByEntryId: ReadonlyMap<string, { title: string; compacting: string }>;
     readonly locale: string;
@@ -3187,6 +3188,7 @@ function renderFeedEntry(
   }
   return (
     <ThreadWorkLog
+      onGroupResize={props.onWorkGroupResize}
       activities={entry.activities}
       continuesWorkLog={entry.continuesWorkLog}
       detailRef={props.detailRef}
@@ -5300,12 +5302,8 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
         if (isContextCompactionActivityGroup(entry) || isContextHandoffActivityGroup(entry)) {
           return undefined;
         }
-        if (
-          entry.activities[0]?.groupedToolDetail &&
-          entry.activities.every((activity) => activity.workEntry.itemType === "reasoning")
-        ) {
-          return undefined;
-        }
+        // The nested list can still be showing its expanded height during a collapse.
+        if (entry.activities[0]?.groupedToolDetail) return undefined;
         return entry.activities.some(
           (activity) => activity.prominent || expandedWorkRows[activity.id],
         )
@@ -5419,6 +5417,9 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
           ) : null}
           {renderFeedEntry(info, {
             m,
+            onWorkGroupResize: (key, height) => {
+              if (!gapSeamsByRow.has(key)) listRef.current?.setItemSize(key, { width: 0, height });
+            },
             detailRef: props.detailRef,
             formatMessageTime,
             environmentId: props.environmentId,
