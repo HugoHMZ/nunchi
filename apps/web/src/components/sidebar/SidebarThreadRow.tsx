@@ -45,6 +45,7 @@ import type { TimestampFormat } from "@t3tools/contracts/settings";
 import {
   AlarmClockIcon,
   AlarmClockOffIcon,
+  ArchiveIcon,
   ArrowRightLeftIcon,
   BotIcon,
   CheckIcon,
@@ -940,6 +941,7 @@ type SidebarThreadRowProps = {
     source: ContextMenuSource,
   ) => void;
   onSettle: (threadRef: ScopedThreadRef) => void;
+  onArchive: (threadRef: ScopedThreadRef) => void;
   onActionSweepStart: (
     threadRef: ScopedThreadRef,
     action: SidebarSweepAction,
@@ -1235,6 +1237,30 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     event.stopPropagation();
     onSettle(threadRef);
   };
+  const handleArchiveClick = (event: ReactMouseEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    props.onArchive(threadRef);
+  };
+  // Nunchi: Archive sits on hover next to Settle, so a thread leaves the list in one click.
+  const archiveButton = (className: string, withLabel: boolean) => (
+    <SharedTooltipTrigger
+      side="right"
+      render={
+        <button
+          type="button"
+          aria-label={gt`Archive thread`}
+          onClick={handleArchiveClick}
+          onPointerDown={(event) => event.stopPropagation()}
+          className={className}
+        />
+      }
+      label={<T>Archive thread</T>}
+    >
+      <ArchiveIcon className="size-3.5" />
+      {withLabel ? <T>Archive</T> : null}
+    </SharedTooltipTrigger>
+  );
   const handleActionPointerDown = (event: ReactPointerEvent) => {
     if (!event.isPrimary || event.button !== 0) return;
     event.stopPropagation();
@@ -1897,7 +1923,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     const hoverControlRenders =
       variantAction === "unsnooze"
         ? props.snoozeSupported
-        : props.settlementSupported || (variantAction !== "unsettle" && showSnoozeButton);
+        : variantAction === "unsettle"
+          ? props.settlementSupported
+          : // Nunchi: Archive is always on offer.
+            true;
     return (
       <li
         data-thread-item={threadKey}
@@ -2014,6 +2043,12 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             {hostPressureIcon}
             {multiline || !shows("terminals") ? null : terminalStatusIcon}
             {multiline || !shows("issues") ? null : issueBadge}
+            {/* Nunchi: one-line rows show the provider logo, so the model reads without hovering. */}
+            {multiline || outline || !shows("agents") ? null : (
+              <span aria-hidden className="pointer-events-none inline-flex shrink-0 items-center">
+                {providerIcon}
+              </span>
+            )}
             {isRegeneratingTitle ? (
               <span role="status" className="sr-only">
                 <T>Regenerating title</T>
@@ -2055,16 +2090,25 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                     </span>
                   ) : (inFolder || isWokeStatus) && topStatus ? (
                     // Folder rows have no status line, so the status takes the time slot.
-                    // Outline rows keep the room for the title and show the icon alone.
-                    <span
-                      className={cn(
-                        "inline-flex items-center gap-1 text-xs font-medium",
-                        topStatus.className,
-                      )}
+                    // Nunchi: the colored icon alone names the status, so the row doesn't shift
+                    // as the label changes. The label stays in a tooltip and for screen readers.
+                    <SharedTooltipTrigger
+                      render={
+                        <span
+                          className={cn(
+                            "inline-flex items-center text-xs font-medium",
+                            topStatus.className,
+                          )}
+                        />
+                      }
+                      side="top"
+                      label={topStatus.label}
                     >
                       <TopStatusIcon icon={topStatus.icon} />
-                      {outline ? null : topStatus.label}
-                    </span>
+                      <span role="status" className="sr-only">
+                        {topStatus.label}
+                      </span>
+                    </SharedTooltipTrigger>
                   ) : outline ? null : (
                     <span className="text-xs">
                       <RelativeTimeLabel
@@ -2154,6 +2198,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                         <CheckIcon className="size-3" />
                       </SharedTooltipTrigger>
                     ) : null}
+                    {archiveButton(
+                      "inline-flex cursor-pointer items-center rounded-md bg-transparent px-2 text-xs text-muted-foreground hover:text-foreground",
+                      false,
+                    )}
                   </span>
                 )}
                 {jumpHintLabel ? <JumpHintBadge label={jumpHintLabel} /> : null}
@@ -2328,6 +2376,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                         <T>Settle</T>
                       </SharedTooltipTrigger>
                     ) : null}
+                    {archiveButton(
+                      "-mr-1 inline-flex cursor-pointer items-center gap-1 rounded-md bg-transparent px-1.5 text-xs text-muted-foreground hover:text-foreground",
+                      true,
+                    )}
                   </span>
                 ) : null}
                 {jumpHintLabel ? <JumpHintBadge label={jumpHintLabel} /> : null}
