@@ -15,6 +15,7 @@ No binaries are published. The app is built locally under its own name (Nunchi),
 - Phosphor icons in place of Lucide in the web client.
 - Compact sidebar rows: provider logo on one-line rows, status shown as a colored icon, Archive on hover.
 - Folder icon on the sidebar Projects button, in place of the filter icon.
+- Plus icon on the composer's attach button.
 
 ## Upstream
 
