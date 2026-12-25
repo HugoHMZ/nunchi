@@ -86,18 +86,19 @@ export function PreviewAnnotationSpeech({
   const shortcutLabel = useDictationShortcut({
     keybindings,
     speech,
-    disabled: false,
+    disabled: true,
     terminalOpen: false,
     modelPickerOpen: false,
     previewFocus: true,
     ownsFocus: () => guestFocused.current,
     subscribeKeys,
   });
-  const { available, state, preview, freezesEditor, blocksSubmission, level } = speech;
+  const { state, preview, freezesEditor, blocksSubmission, level } = speech;
   const voiceState = {
     tabId,
     sessionId: config.sessionId,
-    available,
+    // Nunchi: no voice input in browser annotations.
+    available: false,
     phase: state.phase,
     errorAction: state.errorAction,
     status: resolveSpeechPresentation(state, null, messages).status,
