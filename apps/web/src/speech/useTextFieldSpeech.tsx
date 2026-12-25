@@ -64,12 +64,13 @@ export function useTextFieldSpeech(input: {
   const shortcutLabel = useDictationShortcut({
     keybindings,
     speech,
-    disabled: input.disabled ?? false,
+    disabled: true,
     terminalOpen: false,
     modelPickerOpen: false,
     targetRef: input.textareaRef,
   });
-  return { ...speech, ownerKey: input.ownerKey, shortcutLabel };
+  // Nunchi: no voice input in comment fields.
+  return { ...speech, available: false, ownerKey: input.ownerKey, shortcutLabel };
 }
 
 export type TextFieldSpeech = ReturnType<typeof useTextFieldSpeech>;
