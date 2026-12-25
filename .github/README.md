@@ -17,6 +17,7 @@ No binaries are published. The app is built locally under its own name (Nunchi),
 - Folder icon on the sidebar Projects button, in place of the filter icon.
 - Plus icon on the composer's attach button.
 - No voice input button or dictation shortcut in the composer.
+- Menus fade in and out like popovers.
 
 ## Upstream
 
