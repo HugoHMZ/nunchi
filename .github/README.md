@@ -16,7 +16,7 @@ No binaries are published. The app is built locally under its own name (Nunchi),
 - Compact sidebar rows: provider logo on one-line rows, status shown as a colored icon, Archive on hover.
 - Folder icon on the sidebar Projects button, in place of the filter icon.
 - Plus icon on the composer's attach button.
-- No voice input button or dictation shortcut in the composer and comment fields.
+- No voice input button or dictation shortcut in the composer, comment fields and browser annotations.
 - Menus and dropdown lists fade in and out like popovers.
 
 ## Upstream
