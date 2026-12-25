@@ -190,12 +190,15 @@ function ComboboxPopup({
         <span
           className={cn(
             "dropdown-glass relative flex max-h-full min-w-(--anchor-width) max-w-(--available-width) origin-(--transform-origin) rounded-lg shadow-[0_16px_40px_-18px_rgb(0_0_0/55%)] transition-[scale,opacity] dark:shadow-[0_18px_44px_-18px_rgb(0_0_0/80%)]",
+            // Nunchi: the glass frame follows the popup, whose own transition delays the unmount.
+            "has-[>[data-ending-style]]:scale-98 has-[>[data-starting-style]]:scale-98 has-[>[data-ending-style]]:opacity-0 has-[>[data-starting-style]]:opacity-0 motion-reduce:transition-none",
             className,
           )}
         >
           <ComboboxPrimitive.Popup
             // Electron drag hit-testing ignores z-index; items over a drag region would swallow clicks.
             className={cn(
+              "transition-opacity data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none",
               "flex min-w-0 flex-1 flex-col overflow-hidden text-foreground [-webkit-app-region:no-drag]",
               maxHeight === "available"
                 ? "max-h-(--available-height)"

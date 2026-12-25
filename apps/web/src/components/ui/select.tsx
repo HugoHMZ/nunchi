@@ -141,7 +141,8 @@ function SelectPopup({
       >
         <SelectPrimitive.Popup
           // Electron drag hit-testing ignores z-index; items over a drag region would swallow clicks.
-          className="origin-(--transform-origin) rounded-lg text-foreground outline-none [-webkit-app-region:no-drag]"
+          // Nunchi: the glass fades itself below, since opacity here would drop its backdrop blur.
+          className="origin-(--transform-origin) rounded-lg text-foreground outline-none transition-[scale] data-ending-style:scale-98 data-starting-style:scale-98 motion-reduce:transition-none [-webkit-app-region:no-drag]"
           data-slot="select-popup"
           {...props}
         >
@@ -153,6 +154,7 @@ function SelectPopup({
           </SelectPrimitive.ScrollUpArrow>
           <div
             className={cn(
+              "transition-opacity in-data-ending-style:opacity-0 in-data-starting-style:opacity-0 motion-reduce:transition-none",
               "dropdown-glass relative h-full rounded-lg shadow-[0_16px_40px_-18px_rgb(0_0_0/55%)] dark:shadow-[0_18px_44px_-18px_rgb(0_0_0/80%)]",
               matchTriggerWidth && "min-w-(--anchor-width)",
             )}
